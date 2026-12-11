@@ -5,6 +5,8 @@ import type { OkiFile } from "@/lib/types";
 export type ResourceVM = Pick<OkiFile, "id" | "name" | "kind" | "url" | "mime" | "size" | "module_id" | "deadline_id" | "is_draft" | "created_at" | "tags"> & {
   text: string;
   hasFile: boolean;
+  /** Used as a brief: oki_briefs.file_id points at it, or it is a note on a deadline that has a brief. */
+  isBrief: boolean;
 };
 
 export type ModuleOpt = { id: string; name: string };
@@ -29,9 +31,13 @@ export function kindLabel(f: Pick<OkiFile, "kind" | "mime" | "name">) {
 
 export const FILTERS = [
   { key: "all", label: "All" },
-  { key: "recent", label: "Recent" },
-  { key: "drafts", label: "Drafts" },
+  { key: "brief", label: "Brief" },
+  { key: "pdf", label: "PDF" },
   { key: "links", label: "Links" },
   { key: "notes", label: "Notes" },
 ] as const;
-export type FilterKey = (typeof FILTERS)[number]["key"];
+/** The chips above, plus two filters reachable by URL only. */
+export type FilterKey = (typeof FILTERS)[number]["key"] | "recent" | "drafts";
+export const FILTER_KEYS: FilterKey[] = ["all", "brief", "pdf", "links", "notes", "recent", "drafts"];
+
+export const isPdf = (f: Pick<OkiFile, "mime" | "name">) => f.mime === "application/pdf" || /\.pdf$/i.test(f.name);

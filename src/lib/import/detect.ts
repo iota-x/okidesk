@@ -444,8 +444,8 @@ export async function detectWithAi(text: string, ctx: DetectContext): Promise<Im
     const key = `${title.toLowerCase()}|${it.date}|${time ?? ""}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const module = it.module ? (ctx.modules ?? []).find((m) => m.name.toLowerCase() === it.module!.toLowerCase())?.name ?? null : null;
-    out.push({ id: crypto.randomUUID(), title, date: it.date, time, kind: it.kind, module, confidence: Math.round(confidence * 100) / 100, accepted: true, snippet });
+    const modName = it.module ? (ctx.modules ?? []).find((m) => m.name.toLowerCase() === it.module!.toLowerCase())?.name ?? null : null;
+    out.push({ id: crypto.randomUUID(), title, date: it.date, time, kind: it.kind, module: modName, confidence: Math.round(confidence * 100) / 100, accepted: true, snippet });
   }
   return out.sort((a, b) => (a.date + (a.time ?? "")).localeCompare(b.date + (b.time ?? "")));
 }

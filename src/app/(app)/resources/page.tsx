@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { FolderOpen } from "lucide-react";
+import Link from "next/link";
+import { FolderOpen, Plus } from "lucide-react";
 import { requireUser } from "@/lib/supabase/server";
 import { getModules } from "@/lib/data";
 import { getTz } from "@/lib/server-tz";
 import { ButtonLink, EmptyState, ErrorState, FloatingActions, PageHeader } from "@/components/ui";
 import { ResourcesView } from "@/components/features/resources/resources-view";
-import { FILTERS, type DeadlineOpt, type FilterKey, type ResourceVM } from "@/components/features/resources/shared";
+import { FILTER_KEYS, type DeadlineOpt, type FilterKey, type ResourceVM } from "@/components/features/resources/shared";
 import type { OkiFile } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Resources · Okidesk" };
@@ -15,17 +16,20 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 export default async function ResourcesPage(props: PageProps<"/resources">) {
   const sp = await props.searchParams;
   const f = one(sp.filter);
-  const filter: FilterKey = FILTERS.some((x) => x.key === f) ? (f as FilterKey) : "all";
+  const filter: FilterKey = FILTER_KEYS.includes(f as FilterKey) ? (f as FilterKey) : "all";
   const moduleParam = one(sp.module) ?? null;
   const open = one(sp.open) ?? null;
 
   const { supabase } = await requireUser();
   const modules = await getModules();
   const tz = await getTz();
-  const [files, deadlines] = await Promise.all([
+  const [files, deadlines, briefs] = await Promise.all([
     supabase.from("oki_files").select("id,name,kind,url,mime,size,module_id,deadline_id,is_draft,created_at,tags,storage_path,text_content").order("created_at", { ascending: false }).limit(300),
     supabase.from("oki_deadlines").select("id,title,module_id").neq("status", "done").order("due_at").limit(100),
+    supabase.from("oki_briefs").select("file_id,deadline_id"),
   ]);
+  const briefFiles = new Set((briefs.data ?? []).map((b) => b.file_id).filter(Boolean));
+  const briefDeadlines = new Set((briefs.data ?? []).map((b) => b.deadline_id).filter(Boolean));
 
   const header = <PageHeader title="Resources" />;
   if (files.error) {
@@ -53,6 +57,7 @@ export default async function ResourcesPage(props: PageProps<"/resources">) {
       tags: x.tags,
       text: (x.text_content ?? "").slice(0, 6000),
       hasFile: Boolean(x.storage_path),
+      isBrief: briefFiles.has(x.id) || (x.kind === "note" && !!x.deadline_id && briefDeadlines.has(x.deadline_id)),
     };
   });
 
@@ -66,9 +71,14 @@ export default async function ResourcesPage(props: PageProps<"/resources">) {
           title="No resources yet"
           body="Upload lecture slides, paste a link or write a note. Anything you add here can be searched and attached to a deadline or submission."
           action={
-            <ButtonLink href="/resources/new" variant="primary">
-              Add resource
-            </ButtonLink>
+            <div className="flex gap-3">
+              <ButtonLink href="/resources/new" variant="primary">
+                Upload a file
+              </ButtonLink>
+              <ButtonLink href="/resources/new?mode=link" variant="secondary">
+                Paste a link
+              </ButtonLink>
+            </div>
           }
         />
       ) : (
@@ -83,9 +93,9 @@ export default async function ResourcesPage(props: PageProps<"/resources">) {
         />
       )}
       <FloatingActions>
-        <ButtonLink href="/resources/new" variant="primary">
-          + Add
-        </ButtonLink>
+        <Link href="/resources/new" aria-label="Add resource" className="inline-flex size-11 items-center justify-center rounded-full border-[1.25px] border-accent-line bg-primary-grad text-ink transition-[filter,transform] hover:brightness-[0.97] active:scale-[0.96]">
+          <Plus className="size-5" strokeWidth={2.25} aria-hidden />
+        </Link>
       </FloatingActions>
     </>
   );

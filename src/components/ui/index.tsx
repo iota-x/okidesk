@@ -347,10 +347,10 @@ export function Field({
 }
 
 const inputCls =
-  "h-11 w-full rounded-full border-[1.25px] border-line bg-surface px-4 text-[13px] text-ink placeholder:text-muted outline-none transition-colors duration-150 hover:border-accent-line focus:border-accent-strong focus-visible:outline-2 focus-visible:outline-accent-strong/40 disabled:opacity-50 aria-[invalid=true]:border-danger";
+  "h-11 w-full border-[1.25px] border-line bg-surface px-4 text-[13px] text-ink placeholder:text-muted outline-none transition-colors duration-150 hover:border-accent-line focus:border-accent-strong focus-visible:outline-2 focus-visible:outline-accent-strong/40 disabled:opacity-50 aria-[invalid=true]:border-danger";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...rest }, ref) {
-  return <input ref={ref} className={cx(inputCls, className)} {...rest} />;
+  return <input ref={ref} className={cx(inputCls, "rounded-full", className)} {...rest} />;
 });
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...rest }, ref) {
@@ -359,7 +359,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(function Select({ className, children, ...rest }, ref) {
   return (
-    <select ref={ref} className={cx(inputCls, "appearance-none bg-[right_16px_center] bg-no-repeat pr-10", className)} style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23757575' stroke-width='2'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E\")" }} {...rest}>
+    <select ref={ref} className={cx(inputCls, "rounded-full appearance-none bg-[right_16px_center] bg-no-repeat pr-10", className)} style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23757575' stroke-width='2'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E\")" }} {...rest}>
       {children}
     </select>
   );

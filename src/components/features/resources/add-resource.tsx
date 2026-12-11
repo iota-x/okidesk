@@ -12,10 +12,10 @@ import type { DeadlineOpt, ModuleOpt } from "./shared";
 
 type Mode = "file" | "link" | "note";
 
-export function AddResource({ userId, modules, deadlines, moduleId, deadlineId }: { userId: string; modules: ModuleOpt[]; deadlines: DeadlineOpt[]; moduleId: string; deadlineId: string }) {
+export function AddResource({ userId, modules, deadlines, moduleId, deadlineId, initialMode = "file" }: { userId: string; modules: ModuleOpt[]; deadlines: DeadlineOpt[]; moduleId: string; deadlineId: string; initialMode?: Mode }) {
   const router = useRouter();
   const toast = useToast();
-  const [mode, setMode] = useState<Mode>("file");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [module, setModule] = useState(moduleId);
   const [deadline, setDeadline] = useState(deadlineId);
   const [file, setFile] = useState<File | null>(null);

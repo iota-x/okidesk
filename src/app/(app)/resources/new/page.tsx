@@ -24,7 +24,7 @@ export default async function NewResourcePage(props: PageProps<"/resources/new">
   return (
     <>
       <PageHeader title="Add resource" back={{ href: "/resources", label: "Resources" }} subtitle="Choose what you are adding." />
-      <AddResource userId={user.id} modules={modules.map((m) => ({ id: m.id, name: m.name }))} deadlines={deadlines} moduleId={moduleId} deadlineId={deadline?.id ?? ""} />
+      <AddResource userId={user.id} modules={modules.map((m) => ({ id: m.id, name: m.name }))} deadlines={deadlines} moduleId={moduleId} deadlineId={deadline?.id ?? ""} initialMode={one(sp.mode) === "link" ? "link" : one(sp.mode) === "note" ? "note" : "file"} />
     </>
   );
 }

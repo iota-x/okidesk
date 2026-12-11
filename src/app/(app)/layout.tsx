@@ -2,6 +2,7 @@ import { Sidebar } from "@/components/app/sidebar";
 import { ThemeProvider } from "@/components/app/theme";
 import { ToastProvider } from "@/components/app/toast";
 import { getProfile } from "@/lib/data";
+import { SubmissionReminders } from "@/components/features/submissions/reminders";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const profile = await getProfile();
@@ -15,6 +16,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <main id="main" className="ml-[240px] min-h-screen min-w-[960px] px-12 pb-32 pt-12">
           {children}
         </main>
+        {profile.notify?.submissions !== false ? <SubmissionReminders /> : null}
       </ToastProvider>
     </ThemeProvider>
   );

@@ -8,7 +8,7 @@ import { bytes, dateLabel } from "@/lib/format";
 import { deleteResource, markAsBrief, resourcePreview, updateResource } from "@/app/(app)/resources/actions";
 import { kindLabel, type DeadlineOpt, type ModuleOpt, type ResourceVM } from "./shared";
 
-export function ResourceDetail({ file, modules, deadlines, tz, onClose }: { file: ResourceVM; modules: ModuleOpt[]; deadlines: DeadlineOpt[]; tz: string; onClose: () => void }) {
+export function ResourceDetail({ file, modules, deadlines, tz, focusModule, onClose }: { file: ResourceVM; modules: ModuleOpt[]; deadlines: DeadlineOpt[]; tz: string; focusModule?: boolean; onClose: () => void }) {
   const router = useRouter();
   const toast = useToast();
   const [name, setName] = useState(file.name);
@@ -147,7 +147,7 @@ export function ResourceDetail({ file, modules, deadlines, tz, onClose }: { file
         </Field>
         <div className="grid grid-cols-2 gap-4">
           <Field label="Course" htmlFor="res-module">
-            <Select id="res-module" value={moduleId} onChange={(e) => setModuleId(e.target.value)}>
+            <Select id="res-module" autoFocus={focusModule} value={moduleId} onChange={(e) => setModuleId(e.target.value)}>
               <option value="">No course</option>
               {modules.map((m) => (
                 <option key={m.id} value={m.id}>

@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { blocksToPlainText, newBlock, normalizeEmail, sanitizeBlocks, MOODS } from "@/lib/journals";
-import type { JournalBlock, JournalComment, JournalShare } from "@/lib/types";
+import { canvasPlainText, emptyCanvas, normalizeEmail, sanitizeCanvas, MOODS } from "@/lib/journals";
+import type { JournalCanvas, JournalComment, JournalShare } from "@/lib/types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NOT_SIGNED_IN = "You're signed out. Sign in again, then retry.";
@@ -30,7 +30,7 @@ export async function createJournal(input: { module?: string | null; deadline?: 
   const owner_name = await profileName(supabase, user.id, user.email?.split("@")[0] ?? "");
   const { data, error } = await supabase
     .from("oki_journals")
-    .insert({ user_id: user.id, module_id, deadline_id, title: "Untitled entry", content: [newBlock("text")], plain_text: "", owner_name })
+    .insert({ user_id: user.id, module_id, deadline_id, title: "Untitled entry", content: emptyCanvas(), plain_text: "", owner_name })
     .select("id")
     .single();
   if (error || !data) return { error: "Couldn't create the entry. Try again in a moment." };
@@ -47,7 +47,7 @@ export async function createJournalAndOpen(input: { module?: string | null; dead
 
 export type SaveInput = {
   title: string;
-  content: JournalBlock[];
+  content: JournalCanvas;
   /** Owner-only fields. Ignored for editors. */
   module_id?: string | null;
   deadline_id?: string | null;
@@ -59,11 +59,11 @@ export async function saveJournal(id: string, input: SaveInput): Promise<{ error
   if (!UUID.test(id)) return { error: "This entry link is not valid." };
   const { supabase, user } = await ctx();
   if (!user) return { error: NOT_SIGNED_IN };
-  const content = sanitizeBlocks(input.content);
+  const content = sanitizeCanvas(input.content);
   const patch: Record<string, unknown> = {
     title: (input.title ?? "").trim().slice(0, 200) || "Untitled entry",
     content,
-    plain_text: blocksToPlainText(content),
+    plain_text: canvasPlainText(content),
   };
   const { data: j } = await supabase.from("oki_journals").select("user_id").eq("id", id).maybeSingle();
   if (!j) return { error: "This entry is no longer available to you." };
@@ -148,28 +148,48 @@ export async function removeShare(journalId: string, shareId: string): Promise<{
   return { ok: true };
 }
 
-export async function addComment(journalId: string, body: string): Promise<{ error: string } | { comment: JournalComment }> {
+export async function addComment(
+  journalId: string,
+  body: string,
+  opts: { replyTo?: string | null; mentions?: string[] } = {},
+): Promise<{ error: string } | { comment: JournalComment }> {
   if (!UUID.test(journalId)) return { error: "This entry link is not valid." };
   const text = (body ?? "").trim();
-  if (!text) return { error: "Write something before posting." };
-  if (text.length > 2000) return { error: "Keep comments under 2,000 characters." };
+  if (!text) return { error: "Write a message before sending." };
+  if (text.length > 2000) return { error: "Keep messages under 2,000 characters." };
   const { supabase, user } = await ctx();
   if (!user) return { error: NOT_SIGNED_IN };
+  let reply_to: string | null = null;
+  if (opts.replyTo && UUID.test(opts.replyTo)) {
+    const { data: parent } = await supabase.from("oki_journal_comments").select("id").eq("id", opts.replyTo).eq("journal_id", journalId).maybeSingle();
+    reply_to = parent?.id ?? null;
+  }
+  const mentions = Array.from(new Set((opts.mentions ?? []).filter((m) => typeof m === "string").map((m) => m.trim().slice(0, 60)).filter(Boolean))).slice(0, 20);
   const author_name = await profileName(supabase, user.id, user.email?.split("@")[0] ?? "Someone");
   const { data, error } = await supabase
     .from("oki_journal_comments")
-    .insert({ journal_id: journalId, user_id: user.id, author_name, body: text })
+    .insert({ journal_id: journalId, user_id: user.id, author_name, body: text, reply_to, mentions })
     .select("*")
     .single();
-  if (error || !data) return { error: "Couldn't post your comment. Check you still have access to this entry." };
+  if (error || !data) return { error: "Couldn't send your message. Check you still have access to this entry." };
   return { comment: data as JournalComment };
 }
 
-export async function deleteComment(journalId: string, commentId: string): Promise<{ error: string } | { ok: true }> {
-  if (!UUID.test(journalId) || !UUID.test(commentId)) return { error: "This comment is not valid." };
+/** Poll target for the chat panel: every message on the journal, oldest first. */
+export async function listComments(journalId: string): Promise<{ error: string } | { comments: JournalComment[] }> {
+  if (!UUID.test(journalId)) return { error: "This entry link is not valid." };
   const { supabase, user } = await ctx();
   if (!user) return { error: NOT_SIGNED_IN };
-  const { data, error } = await supabase.from("oki_journal_comments").delete().eq("id", commentId).eq("user_id", user.id).select("id");
-  if (error || !data?.length) return { error: "Couldn't delete the comment." };
+  const { data, error } = await supabase.from("oki_journal_comments").select("*").eq("journal_id", journalId).order("created_at").limit(500);
+  if (error) return { error: SAVE_FAIL };
+  return { comments: (data ?? []) as JournalComment[] };
+}
+
+export async function deleteComment(journalId: string, commentId: string): Promise<{ error: string } | { ok: true }> {
+  if (!UUID.test(journalId) || !UUID.test(commentId)) return { error: "This message is not valid." };
+  const { supabase, user } = await ctx();
+  if (!user) return { error: NOT_SIGNED_IN };
+  const { data, error } = await supabase.from("oki_journal_comments").delete().eq("id", commentId).eq("journal_id", journalId).eq("user_id", user.id).select("id");
+  if (error || !data?.length) return { error: "Couldn't delete the message. You can only delete your own." };
   return { ok: true };
 }

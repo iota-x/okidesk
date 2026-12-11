@@ -25,13 +25,13 @@ await p.locator('#d-label, :text("Add a new destination")').first().waitFor({tim
 if(!(await p.locator("#d-label").count())) await p.getByText("Add a new destination").click();
 await p.fill("#d-label","Moodle e2e"); await p.fill("#d-target","https://moodle.example.edu");
 await shot("e2e-11-filled");
-await p.getByRole("button",{name:/Continue/}).last().click();
+await p.getByRole("button",{name:"Next"}).click();
 await p.waitForURL(/\/permission/); await p.waitForLoadState("networkidle");
 await p.getByText("I understand Okidesk").click(); await shot("e2e-12-permission");
-await p.getByRole("button",{name:/Continue/}).click();
+await p.getByRole("button",{name:"Next"}).click();
 await p.waitForURL(/\/schedule/); await p.waitForLoadState("networkidle"); await shot("e2e-13-schedule");
 console.log("date/time", await p.inputValue("#s-date"), await p.inputValue("#s-time"));
-await p.getByRole("button",{name:/Continue/}).click();
+await p.getByRole("button",{name:"Next"}).click();
 await p.waitForURL(/\/review/); await p.waitForLoadState("networkidle"); await shot("e2e-14-review");
 await p.getByRole("button",{name:/^Confirm/}).click();
 await p.waitForURL(/\/scheduled/); await p.waitForLoadState("networkidle"); await shot("e2e-15-scheduled");
