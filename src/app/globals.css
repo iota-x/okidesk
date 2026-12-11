@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Okidesk tokens — values taken from the Figma file (no Figma
+   variables are bound, so these are the raw values, named by role).
+   One accent meaning: green = "primary / active / yours".
+   ------------------------------------------------------------------ */
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --sidebar: #f7f7f7;
+  --divider: #e3e3e3;
+  --ink: #1e1e1e;            /* text, icons */
+  --muted: #757575;          /* secondary text (4.6:1 on white) */
+  --line: #c5ddce;           /* card/row borders */
+  --tint: #e7f6ec;           /* icon tiles, soft fills */
+  --tint-2: #f3fbf5;         /* hover fill */
+  --accent: #b5e8b0;         /* active nav, badges */
+  --accent-line: #9ed99a;
+  --accent-strong: #5dbb63;  /* outline accents, focus, dots */
+  --accent-ink: #1f6b2a;     /* accent used as text (5.9:1 on white) */
+  --primary-from: #cbf2c6;
+  --primary-to: #a6dfa0;
+  --secondary-from: #f8f8f8;
+  --secondary-to: #e4e4e4;
+  --secondary-line: #cfcfcf;
+  --onboarding: #e6f5ec;
+  --danger: #c0392b;
+  --danger-tint: #fdecea;
+  --warn: #9a6400;
+  --warn-tint: #fff4dc;
+  --overlay: rgba(30, 30, 30, 0.32);
+  --shadow: 0 8px 28px rgba(30, 30, 30, 0.12);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #121513;
+  --surface: #1a1e1b;
+  --sidebar: #161a17;
+  --divider: #2a302c;
+  --ink: #ecefed;
+  --muted: #a3aba6;
+  --line: #2f4136;
+  --tint: #1f2e24;
+  --tint-2: #1c2820;
+  --accent: #2f5a33;
+  --accent-line: #3f7544;
+  --accent-strong: #6fcf75;
+  --accent-ink: #9be3a0;
+  --primary-from: #3a6b3e;
+  --primary-to: #2f5a33;
+  --secondary-from: #262b28;
+  --secondary-to: #1f2421;
+  --secondary-line: #39413c;
+  --onboarding: #17241b;
+  --danger: #ff8a7a;
+  --danger-tint: #3a1f1c;
+  --warn: #f3c46b;
+  --warn-tint: #33291a;
+  --overlay: rgba(0, 0, 0, 0.55);
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+/* Accent palettes (screen 35 swatches) are applied as inline CSS variables from src/lib/theme.ts */
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sidebar: var(--sidebar);
+  --color-divider: var(--divider);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-tint: var(--tint);
+  --color-tint-2: var(--tint-2);
+  --color-accent: var(--accent);
+  --color-accent-line: var(--accent-line);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-ink: var(--accent-ink);
+  --color-secondary-line: var(--secondary-line);
+  --color-onboarding: var(--onboarding);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+  --color-overlay: var(--overlay);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --shadow-pop: var(--shadow);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+
+html, body { background: var(--bg); color: var(--ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+
+/* Visible keyboard focus everywhere, never on mouse click */
+:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+
+.bg-primary-grad { background-image: linear-gradient(to bottom, var(--primary-from), var(--primary-to)); }
+.bg-secondary-grad { background-image: linear-gradient(to bottom, var(--secondary-from), var(--secondary-to)); }
+
+/* Section label in Figma: 11px bold #757575 caps */
+.section-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.02em; }
+
+@keyframes oki-spin { to { transform: rotate(360deg); } }
+@keyframes oki-shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+.skeleton { background: linear-gradient(90deg, var(--tint) 0%, var(--tint-2) 50%, var(--tint) 100%); background-size: 800px 100%; animation: oki-shimmer 1.2s linear infinite; }
+
+/* Screen navigation is instant (no fades). Only toggles/popovers animate. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
