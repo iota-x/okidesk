@@ -26,6 +26,7 @@ export function useChat(o: Options) {
   const [error, setError] = useState<ChatError | null>(null);
   const ctrl = useRef<AbortController | null>(null);
   const tmpId = useRef(0);
+  const ctxKey = JSON.stringify(o.context ?? null);
 
   const send = useCallback(
     async (text: string): Promise<boolean> => {
@@ -67,7 +68,7 @@ export function useChat(o: Options) {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sending, threadId, o.mode, o.endpoint, o.newThreadEachTime, JSON.stringify(o.context)],
+    [sending, threadId, o.mode, o.endpoint, o.newThreadEachTime, ctxKey],
   );
 
   const stop = useCallback(() => ctrl.current?.abort(), []);

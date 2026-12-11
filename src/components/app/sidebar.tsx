@@ -7,10 +7,10 @@ import { ProfileGlyph } from "./profile-icon";
 
 type Item = { href: string; label: string; icon: LucideIcon; match: string[] };
 const MAIN: Item[] = [
-  { href: "/home", label: "Home", icon: House, match: ["/home", "/courses"] },
+  { href: "/home", label: "Home", icon: House, match: ["/home", "/courses", "/briefs"] },
   { href: "/calendar", label: "Calendar", icon: CalendarDays, match: ["/calendar"] },
   { href: "/journals", label: "Journals", icon: NotebookPen, match: ["/journals"] },
-  { href: "/submit", label: "Submit", icon: Send, match: ["/submit", "/briefs"] },
+  { href: "/submit", label: "Submit", icon: Send, match: ["/submit"] },
   { href: "/resources", label: "Resources", icon: FolderOpen, match: ["/resources", "/search"] },
   { href: "/ai", label: "AI Chat", icon: Sparkles, match: ["/ai"] },
 ];

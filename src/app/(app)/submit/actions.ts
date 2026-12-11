@@ -80,7 +80,13 @@ export async function saveDestination(
     const c = input.create;
     const bad = validateDestination(c);
     if (bad) return fail(bad.message);
-    const { data, error } = await supabase
+    let dupQuery = supabase.from("oki_destinations").select("id").eq("kind", c.kind).eq("label", c.label.trim());
+    dupQuery = c.moduleId ? dupQuery.eq("module_id", c.moduleId) : dupQuery.is("module_id", null);
+    dupQuery = c.target?.trim() ? dupQuery.eq("target", c.target.trim()) : dupQuery.is("target", null);
+    const { data: dup } = await dupQuery.limit(1).maybeSingle();
+    const { data, error } = dup
+      ? { data: dup, error: null }
+      : await supabase
       .from("oki_destinations")
       .insert({
         module_id: c.moduleId,

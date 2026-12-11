@@ -72,7 +72,7 @@ export function ChatPanel(p: ChatPanelProps) {
     },
   });
   const end = useRef<HTMLDivElement>(null);
-  const lastText = useRef("");
+  const [lastText, setLastText] = useState("");
   const { reset } = chat;
 
   useEffect(() => {
@@ -88,14 +88,14 @@ export function ChatPanel(p: ChatPanelProps) {
 
   const [draft, setDraft] = useState("");
   const send = async (t: string) => {
-    lastText.current = t;
+    setLastText(t);
     const ok = await chat.send(t);
     if (!ok) setDraft((cur) => cur || t); // give the text back so nothing is lost
     return ok;
   };
   const retry = async () => {
     setDraft("");
-    await send(lastText.current);
+    await send(lastText);
   };
   const empty = chat.messages.length === 0 && !chat.sending;
 
@@ -126,7 +126,7 @@ export function ChatPanel(p: ChatPanelProps) {
                 <MessageView key={m.id} m={m} variant={p.variant} />
               ))}
               {chat.sending ? <Typing /> : null}
-              {chat.error ? <ChatErrorBlock error={chat.error} onRetry={lastText.current ? () => void retry() : undefined} /> : null}
+              {chat.error ? <ChatErrorBlock error={chat.error} onRetry={lastText ? () => void retry() : undefined} /> : null}
               <div ref={end} />
             </div>
           </div>

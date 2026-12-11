@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
   let thread = parsed.data.threadId ? await loadThread(supabase, parsed.data.threadId) : null;
   if (parsed.data.threadId && !thread) return fail(404, "That chat no longer exists. Start a new chat.", "not_found");
   let mode: ChatMode = thread?.mode ?? parsed.data.mode;
-  let ctx = thread?.context ?? context ?? null;
+  const ctx = thread?.context ?? context ?? null;
   if (!thread && mode === "journal" && ctx?.journal_id) {
     const { data: t } = await supabase.from("oki_chat_threads").select("*").eq("mode", "journal").eq("context->>journal_id", ctx.journal_id).order("created_at").limit(1).maybeSingle();
     if (t) thread = t as typeof thread;
@@ -87,13 +87,13 @@ export async function POST(req: NextRequest) {
     } else if (mode === "doubts") {
       if (!profile.settings.use_files) return fail(403, "The assistant is not allowed to read your files, so it cannot answer from your notes. Turn on \"Use my files\" in AI settings.", "files_off");
       const moduleId = ctx?.module_id;
-      let module: Module | null = null;
+      let mod: Module | null = null;
       if (moduleId) {
         const { data: m } = await supabase.from("oki_modules").select("*").eq("id", moduleId).maybeSingle();
-        module = (m as Module | null) ?? null;
+        mod = (m as Module | null) ?? null;
       }
       const fileIds = (ctx?.file_ids ?? "").split(",").filter((s) => /^[0-9a-f-]{36}$/.test(s));
-      result = await runDoubts({ ...common, turns, module, fileIds });
+      result = await runDoubts({ ...common, turns, module: mod, fileIds });
     } else {
       result = await runWithTools({ ...common, mode, turns });
     }

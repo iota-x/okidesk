@@ -48,7 +48,7 @@ export function DeleteEventButton({ id, title, repeats }: { id: string; title: s
           </div>
         }
       >
-        <p className="text-[13px] text-muted">{repeats ? "This removes every week it repeats, not just one class. " : ""}You can't undo this.</p>
+        <p className="text-[13px] text-muted">{repeats ? "This removes every week it repeats, not just one class. " : ""}You can&apos;t undo this.</p>
         {error ? (
           <p role="alert" className="mt-3 text-[13px] font-medium text-danger">
             {error}

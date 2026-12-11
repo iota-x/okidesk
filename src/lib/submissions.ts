@@ -170,7 +170,7 @@ export function buildMailto({ to, subject, body }: { to: string; subject: string
 /* ---------------- calendar (.ics) ---------------- */
 
 const icsDate = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-const icsEscape = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const icsEscape = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 
 /** Folds lines longer than 75 octets as RFC 5545 asks. */
 function fold(line: string) {

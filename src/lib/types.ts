@@ -123,13 +123,32 @@ export type JournalBlock =
   | { id: string; type: "quote"; text: string }
   | { id: string; type: "image"; file_id: string; caption?: string };
 
+/** Figma 08: free-form canvas. Stored in oki_journals.content (legacy block arrays are converted on load). */
+export type CanvasItemType = "note" | "text" | "shape" | "file";
+export type CanvasItem = {
+  id: string;
+  type: CanvasItemType;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  text?: string;
+  shape?: "rect" | "ellipse";
+  file_id?: string;
+  file_name?: string;
+  author?: string;      // display name of who added it (chip under the note)
+  color?: "tint" | "accent" | "plain";
+};
+export type CanvasLine = { id: string; from: string; to: string };
+export type JournalCanvas = { version: 2; items: CanvasItem[]; lines: CanvasLine[] };
+
 export type Journal = {
   id: string;
   user_id: string;
   module_id: string | null;
   deadline_id: string | null;
   title: string;
-  content: JournalBlock[];
+  content: JournalCanvas | JournalBlock[];
   plain_text: string;
   mood: string | null;
   visibility: "private" | "shared";
@@ -153,6 +172,8 @@ export type JournalComment = {
   user_id: string;
   author_name: string | null;
   body: string;
+  reply_to: string | null;
+  mentions: string[];
   created_at: string;
 };
 

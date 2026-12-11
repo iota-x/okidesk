@@ -69,7 +69,7 @@ export function Composer({
             void submit();
           }
         }}
-        className="h-11 min-h-[44px] max-h-[120px] flex-1 resize-none rounded-[22px] py-[11px]"
+        className="h-11 min-h-[44px]! max-h-[120px] flex-1 resize-none rounded-[22px] py-[11px]"
       />
       {sending ? (
         <Button variant="outline" icon={Square} onClick={onStop} aria-label="Stop generating">
