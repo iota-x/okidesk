@@ -3,7 +3,15 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import type { LanguageModel } from "ai";
 
 // Gemini, server-side only. The key never reaches the browser.
-const google = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY });
+// Each request to Google gets at most 20s, so one stuck model can't eat the
+// whole serverless budget; the fallback chain moves on instead.
+const REQUEST_TIMEOUT_MS = 20_000;
+const timedFetch: typeof fetch = (input, init) => {
+  const t = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const signal = init?.signal ? AbortSignal.any([init.signal, t]) : t;
+  return fetch(input, { ...init, signal });
+};
+const google = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY, fetch: timedFetch });
 
 /**
  * Models in order of preference. Gemini free-tier models are sometimes
@@ -19,7 +27,7 @@ export const aiConfigured = () => Boolean(process.env.GEMINI_API_KEY);
 
 function retryable(e: unknown) {
   const msg = String((e as Error)?.message ?? e).toLowerCase();
-  return /high demand|overloaded|unavailable|quota|rate|429|503|500|no longer available|not found/.test(msg);
+  return /high demand|overloaded|unavailable|quota|rate|429|503|500|no longer available|not found|timeout|timed out|aborted|fetch failed/.test(msg);
 }
 
 /**
@@ -30,7 +38,10 @@ function retryable(e: unknown) {
  */
 export async function withModelFallback<T>(fn: (m: LanguageModel, id: string) => Promise<T>, chain: readonly string[] = MODEL_CHAIN): Promise<T> {
   let last: unknown;
+  const started = Date.now();
   for (const id of chain) {
+    // Functions stop at 60s: don't start another model after 45s.
+    if (last && Date.now() - started > 45_000) break;
     try {
       return await fn(model(id), id);
     } catch (e) {

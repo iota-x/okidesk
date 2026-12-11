@@ -16,15 +16,21 @@ Resume here. Lead: Claude Opus 5.5 (plans, schema/RLS, auth, review). Build agen
 - Phase 0: sources digested (`docs/sources.md`), 50 Figma screens + 6 components exported (`docs/figma/`), Next 16 notes (`docs/nextjs16-notes.md`).
 - Phase 1: Next.js 16.5 + Tailwind 4 scaffold; tokens from Figma (`src/app/globals.css`, accents `src/lib/theme.ts`, dark mode); UI kit (`src/components/ui`); app shell + sidebar; auth (welcome/sign up/login/forgot/reset + guest); schema with RLS on every table (`supabase/migrations/0001_okidesk_schema.sql`, applied); seed data (`src/lib/seed.ts`); screenshot tooling (`scripts/shot.mjs`, `scripts/shot-public.mjs`).
 
-## In progress (agents, parallel, disjoint folders)
-| Agent | Model | Area |
-|---|---|---|
-| A | Sonnet | Home, course page, calendar month/agenda, events, deadlines, briefs |
-| B | Sonnet | Import + review dates, Google Calendar (iCal), resources, upload, share target/PWA, search |
-| C | Sonnet | Journals list/editor/sharing/comments |
-| D | Sonnet | Submissions flow 10–17 + history + reminders |
-| E | Sonnet | AI chat, summarize/plan, find, doubts, companion, settings, journal chat panel |
-| F | Sonnet | Profile, settings, connections, help, about, terms, delete account |
+## Built (Phases 2–7, all screens)
+| Agent | Model | Area | Checked by lead against Figma |
+|---|---|---|---|
+| A | Sonnet | Home, course page, calendar, events, deadlines, briefs | yes |
+| B | Sonnet | Import + review, Google Calendar (iCal link), resources (reworked to Figma 18), upload, share target/PWA, search | yes |
+| C / C2 | Sonnet | Journals list + sharing; canvas editor (Figma 08) + collaborator chat (Figma 23) | yes |
+| D | Sonnet | Submissions 10–17, history, reminder card (Figma 17) | yes |
+| E | Sonnet | AI chat, settings (reworked to Figma 22), summarize/plan, find, doubts, companion | yes |
+| F | Sonnet | Profile, settings, connections, help, about, terms, delete account | yes |
+
+## Phase 8 (lead)
+- Security: RLS on all 15 `oki_*` tables (checked live). API routes check the session. Admin key only in signup, guest, guest upgrade, delete account. Calendar-link fetch is https-only, blocks private IPs, re-checks redirects.
+- Fixed in review: instant-signup accounts carry `app_metadata.oki_unverified` and can't see journals shared to their email until they open an emailed link (migration 0003, tested live). Editors can't change a journal's owner/visibility (trigger, tested). Guest detection no longer trusts user-writable metadata. Signup rejects the guest domain.
+- Seed bug: supabase-js array inserts null out missing keys, so the files batch failed silently. Now `defaultToNull: false`.
+- Checks: tsc clean, vitest 97/97, Playwright 5/5 (incl. 24-screen smoke), `next build` clean.
 
 ## Open questions for the user / Aaheli
 - Real contact email for Terms/Help (placeholder `hello@okidesk.app`).
@@ -36,7 +42,7 @@ Resume here. Lead: Claude Opus 5.5 (plans, schema/RLS, auth, review). Build agen
 - Figma icon slots are empty placeholders: filled with lucide icons (stroke 1.75) inside the same tiles.
 - Figma "Illustration" placeholder on auth screens replaced with a small preview of real Okidesk rows.
 
-## Status at usage-limit stop (2026-12-11)
-- Agent F (account/settings) FINISHED: profile, settings (dark mode + 8 accents), connections, help, about, terms, delete account all work. It asks for server-usable icon props in the UI kit (it added `features/account/icon-ui.tsx` as a workaround).
-- Agents A–E were STOPPED mid-work (usage limit). Their partial files are committed on branch `wip/agents`, NOT on main. Re-run each from its brief in this file's table plus `docs/AGENT_BRIEF.md`, starting from what is on disk.
-- Not deployed yet: main has only the foundation. Vercel project + env vars + Supabase redirect list are ready; pushing a building main deploys it.
+## Status (2026-12-11)
+- main pushed to github.com/iota-x/okidesk (private) and deployed on Vercel.
+- Not built: Figma 22's "Improve AI with my chats" toggle (shown as an honest info row instead: Okidesk never trains on chats). Companion keeps its own layout rather than Figma 34's chip layout. Google Calendar OAuth (iCal link instead).
+- Not tested end to end: Google Calendar sync with a real secret link, phone share sheet on a real install, email links on production (Supabase built-in email is rate-limited, ~2/hour, shared with Semwise).

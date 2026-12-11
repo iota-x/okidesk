@@ -25,7 +25,7 @@ export async function runWithTools(b: Base & { mode: ChatMode; turns: Turn[] }):
   return withModelFallback(async (m) => {
     // Fresh tools per model attempt so a failed attempt leaves no stray sources.
     const env = await createTools({ supabase: b.supabase, tz: b.tz, now, settings: b.settings, userId: b.userId });
-    const r = await generateText({
+    const r = await generateText({ maxRetries: 0,
       model: m,
       system: systemPrompt({ name: b.name, tz: b.tz, now, settings: b.settings, mode: b.mode, toolNames: Object.keys(env.tools) }),
       messages: b.turns,
@@ -50,7 +50,7 @@ export async function runJournal(b: Base & { journal: Pick<Journal, "id" | "titl
     `ENTRY LAST EDITED: ${dateLabel(b.journal.updated_at, b.tz)}`,
     `ENTRY TEXT:\n${b.journal.plain_text.slice(0, 20000) || "(the entry is empty)"}`,
   ].join("\n");
-  const text = await withModelFallback(async (m) => (await generateText({ model: m, system, messages: b.turns, temperature: 0.3, abortSignal: b.signal })).text.trim());
+  const text = await withModelFallback(async (m) => (await generateText({ maxRetries: 0, model: m, system, messages: b.turns, temperature: 0.3, abortSignal: b.signal })).text.trim());
   return { text: text || EMPTY_ANSWER, sources: [{ type: "journal", id: b.journal.id, title: b.journal.title, href: sourceHref("journal", b.journal.id), meta: "Journal" }], proposals: [] };
 }
 
@@ -78,7 +78,7 @@ export async function runDoubts(b: Base & { turns: Turn[]; module: Module | null
     corpus ? `NOTES:\n${corpus}` : "NOTES: (the student has no saved notes with text for this selection)",
   ].join("\n");
   const out = await withModelFallback(async (m) => {
-    const r = await generateText({ model: m, system, messages: b.turns, output: Output.object({ schema: doubtSchema }), temperature: 0.3, abortSignal: b.signal });
+    const r = await generateText({ maxRetries: 0, model: m, system, messages: b.turns, output: Output.object({ schema: doubtSchema }), temperature: 0.3, abortSignal: b.signal });
     return r.output;
   });
   const used = files.filter((f) => out.used_file_ids.includes(f.id));
@@ -156,7 +156,7 @@ export async function runSummarize(b: Base & { input: SummarizeInput }): Promise
     "Use only what the text says. Do not invent requirements, word counts, sources or dates that are not in it.",
     `TEXT:\n${body.slice(0, 30000)}`,
   ].join("\n");
-  const out = await withModelFallback(async (m) => (await generateText({ model: m, system, prompt: "Summarise and plan.", output: Output.object({ schema: planSchema }), temperature: 0.3, abortSignal: b.signal })).output);
+  const out = await withModelFallback(async (m) => (await generateText({ maxRetries: 0, model: m, system, prompt: "Summarise and plan.", output: Output.object({ schema: planSchema }), temperature: 0.3, abortSignal: b.signal })).output);
   const steps = out.steps.map((s) => ({ step: s.step.trim(), due: sanitizeStepDate(s.due_date, today, deadlineDay) }));
   const lines = [out.summary.trim(), "", "**Step-by-step plan**", ...steps.map((s, i) => `${i + 1}. ${s.step}${s.due ? ` (by ${dayWords(s.due)})` : ""}`)];
   const proposals: Proposal[] = briefId ? [{ kind: "save_plan", label: "Save plan to brief", brief_id: briefId, deadline_id: deadline?.id ?? null, summary: out.summary.trim(), steps }] : [];

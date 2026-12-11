@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
 
   const askedAt = new Date();
   try {
-    const result = await runSummarize({ supabase, tz, settings: profile.settings, userId: user.id, name: profile.name, signal: req.signal, input });
+    const result = await runSummarize({ supabase, tz, settings: profile.settings, userId: user.id, name: profile.name, signal: AbortSignal.any([req.signal, AbortSignal.timeout(50_000)]), input });
     if (!profile.settings.save_history) {
       // Not stored, and the save buttons read the stored message, so none are offered.
       const at = askedAt.toISOString();

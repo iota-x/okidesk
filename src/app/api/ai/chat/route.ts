@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
   const askedAt = new Date();
   const prior = thread ? await loadTurns(supabase, thread.id) : (parsed.data.history ?? []);
   const turns = [...prior, { role: "user" as const, content: message }];
-  const common = { supabase, tz, settings: profile.settings, userId: user.id, name: profile.name, signal: req.signal };
+  const common = { supabase, tz, settings: profile.settings, userId: user.id, name: profile.name, signal: AbortSignal.any([req.signal, AbortSignal.timeout(50_000)]) };
 
   let result: RunResult;
   try {

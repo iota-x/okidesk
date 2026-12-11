@@ -46,7 +46,7 @@ export async function extractImageText(buf: Buffer, mime: string): Promise<strin
   const { generateText } = await import("ai");
   const { withModelFallback } = await import("@/lib/ai/model");
   const { text } = await withModelFallback((m) =>
-    generateText({
+    generateText({ maxRetries: 0,
       model: m,
       messages: [
         {
