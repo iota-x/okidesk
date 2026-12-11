@@ -4,18 +4,21 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays, expandEvent } from "@/lib/calendar";
 import { dueLabel, isoToLocal, localToISO, timeLabel, dateLabel } from "@/lib/format";
-import type { AiSettings, Brief, CalEvent, Deadline, Module, OkiFile, Submission } from "@/lib/types";
+import type { Brief, CalEvent, Deadline, Module, OkiFile, Submission } from "@/lib/types";
 import { DEADLINE_RANGES, eventWindow, isDayKey, resolveRange, sanitizeStepDate, todayKey } from "./dates";
 import { keywords, orIlike, score, snippet } from "./search";
 import { sourceHref, type RichSource } from "./sources";
 import type { Proposal } from "./proposals";
+import type { AiPrefs } from "./settings";
 
 export type ToolEnv = {
   /** Session client: RLS limits every query to the signed-in student. */
   supabase: SupabaseClient;
   tz: string;
   now: Date;
-  settings: AiSettings;
+  settings: AiPrefs;
+  /** the signed-in student: journals they own count as private, others as shared */
+  userId: string;
 };
 
 /**
@@ -24,7 +27,7 @@ export type ToolEnv = {
  * proposals the model makes are remembered in `proposals`.
  */
 export async function createTools(env: ToolEnv) {
-  const { supabase, tz, now, settings } = env;
+  const { supabase, tz, now, settings, userId } = env;
   const candidates: RichSource[] = [];
   const proposals: Proposal[] = [];
   const today = todayKey(now, tz);
@@ -136,8 +139,8 @@ export async function createTools(env: ToolEnv) {
             id: b.id,
             deadline_id: b.deadline_id,
             title: b.title,
-            deadline: b.deadline ? { title: b.deadline.title, due: `${dateLabel(b.deadline.due_at, tz)} ${timeLabel(b.deadline.due_at, tz)}`, status: b.deadline.status } : null,
-            body: b.body.slice(0, 6000),
+            deadline: settings.use_calendar && b.deadline ? { title: b.deadline.title, due: `${dateLabel(b.deadline.due_at, tz)} ${timeLabel(b.deadline.due_at, tz)}`, status: b.deadline.status } : null,
+            body: settings.use_files ? b.body.slice(0, 6000) : "(hidden: the student switched off AI access to files)",
             summary: b.summary,
             plan: b.plan,
           })),
@@ -240,21 +243,31 @@ export async function createTools(env: ToolEnv) {
   });
 
   const searchJournals = tool({
-      description: "Search the student's journal entries (their own and ones shared with them) by title and text. Returns snippets.",
+      description: "Search the student's journal entries by title and text (only the kinds they allowed: their own private ones and/or ones shared with them). Returns snippets.",
       inputSchema: z.object({ query: z.string().min(1) }),
       execute: async ({ query }) => {
         const words = keywords(query);
         if (!words.length) return { journals: [], note: "The query had no usable words." };
-        const { data, error } = await supabase.from("oki_journals").select("id,title,plain_text,module_id,updated_at").or(orIlike(["title", "plain_text"], words)).order("updated_at", { ascending: false }).limit(8);
+        const { data, error } = await supabase.from("oki_journals").select("id,title,plain_text,module_id,updated_at,user_id").or(orIlike(["title", "plain_text"], words)).order("updated_at", { ascending: false }).limit(24);
         if (error) return fail(error);
-        const rows = data ?? [];
+        // Owned entries are private; entries other people shared with the student are shared.
+        const rows = (data ?? []).filter((j) => (j.user_id === userId ? settings.use_private_journals : settings.use_shared_journals)).slice(0, 8);
         for (const j of rows) cite({ type: "journal", id: j.id, title: j.title, href: sourceHref("journal", j.id), meta: ["Journal", modName(j.module_id)].filter(Boolean).join(" · ") });
         return { count: rows.length, journals: rows.map((j) => ({ id: j.id, title: j.title, module: modName(j.module_id), updated: dateLabel(j.updated_at, tz), snippet: snippet(j.plain_text, words, 300) })) };
       },
   });
 
+  const { list_deadlines, list_events, get_submissions, ...always } = tools;
+  const allowed = {
+    ...always,
+    ...(settings.use_calendar ? { list_deadlines, list_events } : {}),
+    ...(settings.use_submissions ? { get_submissions } : {}),
+    ...(settings.use_files ? { search_files: searchFiles } : {}),
+    ...(settings.use_private_journals || settings.use_shared_journals ? { search_journals: searchJournals } : {}),
+  };
+
   return {
-    tools: { ...tools, ...(settings.use_files ? { search_files: searchFiles } : {}), ...(settings.use_journals ? { search_journals: searchJournals } : {}) },
+    tools: allowed,
     candidates,
     proposals,
     modules,

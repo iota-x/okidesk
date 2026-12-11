@@ -113,7 +113,7 @@ describe("proposals", () => {
 });
 
 describe("systemPrompt", () => {
-  const base = { name: "Sam", tz: IST, now, mode: "chat" as const, settings: { tone: "direct" as const, length: "short" as const, use_files: true, use_journals: false, companion: false } };
+  const base = { name: "Sam", tz: IST, now, mode: "chat" as const, settings: { tone: "direct" as const, length: "short" as const } };
   it("includes the student's date and time zone", () => {
     const s = systemPrompt({ ...base, toolNames: ["search_files"] });
     expect(s).toContain("2026-12-11");

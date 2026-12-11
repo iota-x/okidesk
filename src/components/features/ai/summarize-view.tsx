@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { FileText, MessageSquare } from "lucide-react";
 import { Button, EmptyState, ErrorState, Field, Segmented, Select, Textarea } from "@/components/ui";
 import type { Message } from "@/lib/types";
+import { UnsavedNote, useSaveHistory } from "./history-context";
 import { ChatErrorBlock } from "./chat-panel";
 import { MessageView, Typing } from "./message-view";
 import { ModeChips } from "./mode-chips";
@@ -16,13 +17,14 @@ export type FileOption = { id: string; name: string };
 
 /** Figma 31: summary + step-by-step plan, with a button to save the plan to the brief. */
 export function SummarizeView({ briefs, files, filesOn, initial, aiReady }: { briefs: BriefOption[]; files: FileOption[]; filesOn: boolean; initial: { kind: Kind; id: string } | null; aiReady: boolean }) {
+  const saveHistory = useSaveHistory();
   const [kind, setKind] = useState<Kind>(initial?.kind ?? (briefs.length ? "brief" : filesOn && files.length ? "file" : "text"));
   const [briefId, setBriefId] = useState(initial?.kind === "brief" ? initial.id : (briefs[0]?.id ?? ""));
   const [fileId, setFileId] = useState(initial?.kind === "file" ? initial.id : (files[0]?.id ?? ""));
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ChatError | null>(null);
-  const [result, setResult] = useState<{ threadId: string; message: Message } | null>(null);
+  const [result, setResult] = useState<{ threadId: string | null; message: Message } | null>(null);
   const ctrl = useRef<AbortController | null>(null);
 
   async function run(k: Kind = kind, id?: string) {
@@ -123,14 +125,15 @@ export function SummarizeView({ briefs, files, filesOn, initial, aiReady }: { br
           {result ? (
             <div className="flex flex-col gap-3">
               <MessageView m={result.message} />
-              <Link href={`/ai/${result.threadId}`} className="ml-[40px] inline-flex min-h-[44px] items-center gap-2 text-[13px] font-bold text-accent-ink hover:underline">
+              {result.threadId ? <Link href={`/ai/${result.threadId}`} className="ml-[40px] inline-flex min-h-[44px] items-center gap-2 text-[13px] font-bold text-accent-ink hover:underline">
                 <MessageSquare className="size-4" aria-hidden /> Ask follow-up questions in chat
-              </Link>
+              </Link> : null}
             </div>
           ) : null}
         </div>
       </div>
-      <footer className="px-5 pb-5">
+      <footer className="flex flex-col gap-3 px-5 pb-5">
+        {!saveHistory ? <UnsavedNote /> : null}
         <ModeChips active="summarize" />
       </footer>
     </PanelFrame>

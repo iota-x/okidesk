@@ -5,19 +5,23 @@ import { createClient } from "@/lib/supabase/server";
 import { getTz } from "@/lib/server-tz";
 import { localToISO } from "@/lib/format";
 import { splitContent, withProposals, type Proposal } from "@/lib/ai/proposals";
-import type { AiSettings, PlanStep } from "@/lib/types";
+import type { AiPrefs } from "@/lib/ai/settings";
+import type { PlanStep } from "@/lib/types";
 
 export type ActionResult<T = object> = ({ ok: true } & T) | { ok?: false; error: string };
 
 const settingsSchema = z.object({
   tone: z.enum(["friendly", "direct", "coach"]),
   length: z.enum(["short", "detailed"]),
+  use_calendar: z.boolean(),
+  use_submissions: z.boolean(),
   use_files: z.boolean(),
-  use_journals: z.boolean(),
-  companion: z.boolean(),
+  use_shared_journals: z.boolean(),
+  use_private_journals: z.boolean(),
+  save_history: z.boolean(),
 });
 
-export async function saveAiSettings(input: AiSettings): Promise<ActionResult> {
+export async function saveAiSettings(input: AiPrefs): Promise<ActionResult> {
   const parsed = settingsSchema.safeParse(input);
   if (!parsed.success) return { error: "Those settings were not valid. Reload the page and try again." };
   const supabase = await createClient();
@@ -38,6 +42,20 @@ export async function clearChatHistory(): Promise<ActionResult<{ deleted: number
   if (error) return { error: "Could not clear your chat history. Try again in a moment." };
   revalidatePath("/ai", "layout");
   return { ok: true, deleted: data?.length ?? 0 };
+}
+
+/** Delete every chat and clear the AI summary and plan on every brief of this student. */
+export async function deleteAiData(): Promise<ActionResult<{ chats: number; briefs: number }>> {
+  const supabase = await createClient();
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) return { error: "Your session ended. Sign in again, then try again." };
+  const { data: threads, error } = await supabase.from("oki_chat_threads").delete().eq("user_id", u.user.id).select("id");
+  if (error) return { error: "Could not delete your chats. Nothing else was changed. Try again in a moment." };
+  const { data: briefs, error: e2 } = await supabase.from("oki_briefs").update({ summary: null, plan: null }).eq("user_id", u.user.id).or("summary.not.is.null,plan.not.is.null").select("id");
+  if (e2) return { error: "Your chats were deleted, but the summaries and plans on your briefs could not be cleared. Try again." };
+  revalidatePath("/ai", "layout");
+  revalidatePath("/home");
+  return { ok: true, chats: threads?.length ?? 0, briefs: briefs?.length ?? 0 };
 }
 
 /**

@@ -45,7 +45,17 @@ export async function POST(req: NextRequest) {
 
   const askedAt = new Date();
   try {
-    const result = await runSummarize({ supabase, tz, settings: profile.settings, name: profile.name, signal: req.signal, input });
+    const result = await runSummarize({ supabase, tz, settings: profile.settings, userId: user.id, name: profile.name, signal: req.signal, input });
+    if (!profile.settings.save_history) {
+      // Not stored, and the save buttons read the stored message, so none are offered.
+      const at = askedAt.toISOString();
+      const note = result.proposals.length ? "\n\nChat history is off, so I can't offer to save this plan to the brief. Turn on \"Save chat history\" in AI settings to do that." : "";
+      const messages = [
+        { id: crypto.randomUUID(), thread_id: "", user_id: user.id, role: "user", content: `Summarise: ${result.title}`, sources: [], created_at: at },
+        { id: crypto.randomUUID(), thread_id: "", user_id: user.id, role: "assistant", content: result.text + note, sources: result.sources, created_at: new Date(askedAt.getTime() + 5).toISOString() },
+      ];
+      return NextResponse.json({ threadId: null, thread: null, saved: false, messages });
+    }
     const title = `Summary: ${titleFrom(result.title, 40)}`;
     const thread = await createThread(supabase, user.id, { title, mode: "summarize", context: brief ? { brief_id: brief } : file ? { file_id: file } : null });
     const messages = await saveExchange(supabase, user.id, thread.id, `Summarise: ${result.title}`, askedAt, result);

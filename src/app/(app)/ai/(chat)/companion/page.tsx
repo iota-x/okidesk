@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CompanionView, type Fact } from "@/components/features/ai/companion-view";
 import { aiConfigured } from "@/lib/ai/model";
 import { getProfile } from "@/lib/data";
+import { normalizeSettings } from "@/lib/ai/settings";
 import { addDays, buildItems } from "@/lib/calendar";
 import { dueLabel, isoToLocal, localToISO, timeLabel } from "@/lib/format";
 import { getTz } from "@/lib/server-tz";
@@ -18,15 +19,15 @@ export default async function CompanionPage() {
   const hour = Number(isoToLocal(now.toISOString(), tz).time.slice(0, 2));
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
-  const enabled = profile.ai_settings.companion;
+  const prefs = normalizeSettings(profile.ai_settings);
   let facts: Fact[] = [];
   let threadId: string | null = null;
   let messages: Message[] = [];
-  if (enabled) {
+  {
     const startOfToday = localToISO(today, "00:00", tz);
     const [{ data: dls }, { data: evs }, { data: th }] = await Promise.all([
-      supabase.from("oki_deadlines").select("*").neq("status", "done").gte("due_at", startOfToday).order("due_at").limit(30),
-      supabase.from("oki_events").select("*").limit(300),
+      prefs.use_calendar ? supabase.from("oki_deadlines").select("*").neq("status", "done").gte("due_at", startOfToday).order("due_at").limit(30) : Promise.resolve({ data: [] }),
+      prefs.use_calendar ? supabase.from("oki_events").select("*").limit(300) : Promise.resolve({ data: [] }),
       supabase.from("oki_chat_threads").select("id").eq("mode", "companion").gte("created_at", startOfToday).order("created_at", { ascending: false }).limit(1),
     ]);
     const items = buildItems({ events: (evs ?? []) as CalEvent[], deadlines: (dls ?? []) as Deadline[], fromKey: today, toKey: addDays(today, 7), tz });
@@ -46,5 +47,5 @@ export default async function CompanionPage() {
       messages = (m ?? []) as Message[];
     }
   }
-  return <CompanionView key={threadId ?? "new"} enabled={enabled} name={profile.name.split(" ")[0] ?? ""} greeting={greeting} facts={facts} threadId={threadId} initialMessages={messages} aiReady={aiConfigured()} />;
+  return <CompanionView key={threadId ?? "new"} calendarOn={prefs.use_calendar} name={profile.name.split(" ")[0] ?? ""} greeting={greeting} facts={facts} threadId={threadId} initialMessages={messages} aiReady={aiConfigured()} />;
 }

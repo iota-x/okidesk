@@ -44,7 +44,14 @@ export function useChat(o: Options) {
           method: "POST",
           headers: { "content-type": "application/json" },
           signal: c.signal,
-          body: JSON.stringify({ threadId: o.newThreadEachTime ? null : threadId, message: content, mode: o.mode, context: o.context ?? undefined }),
+          body: JSON.stringify({
+            threadId: o.newThreadEachTime ? null : threadId,
+            message: content,
+            mode: o.mode,
+            context: o.context ?? undefined,
+            // a chat that is not saved has no thread on the server, so it carries its own history
+            history: !threadId && !o.newThreadEachTime ? messages.filter((m) => !m.id.startsWith("tmp-")).slice(-10).map((m) => ({ role: m.role, content: m.content })) : undefined,
+          }),
         });
         const data = await res.json().catch(() => null);
         if (!res.ok || !data?.messages) {
@@ -56,7 +63,7 @@ export function useChat(o: Options) {
         setMessages((m) => [...m.filter((x) => x.id !== id), ...saved]);
         const isNew = !threadId || Boolean(o.newThreadEachTime);
         if (!o.newThreadEachTime) setThreadId(data.threadId);
-        o.onThread?.(data.thread, isNew);
+        if (data.thread) o.onThread?.(data.thread, isNew);
         return true;
       } catch (e) {
         setMessages((m) => m.filter((x) => x.id !== id));
@@ -68,7 +75,7 @@ export function useChat(o: Options) {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sending, threadId, o.mode, o.endpoint, o.newThreadEachTime, ctxKey],
+    [sending, threadId, messages, o.mode, o.endpoint, o.newThreadEachTime, ctxKey],
   );
 
   const stop = useCallback(() => ctrl.current?.abort(), []);

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { Button, ButtonLink, Field, Input, Modal, Select } from "@/components/ui";
@@ -18,7 +18,14 @@ export function ResourceDetail({ file, modules, deadlines, tz, focusModule, onCl
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const moduleRef = useRef<HTMLSelectElement>(null);
   const dirty = name.trim() !== file.name || moduleId !== (file.module_id ?? "") || deadlineId !== (file.deadline_id ?? "");
+
+  useEffect(() => {
+    if (!focusModule) return;
+    const t = setTimeout(() => moduleRef.current?.focus(), 50);
+    return () => clearTimeout(t);
+  }, [focusModule]);
 
   useEffect(() => {
     if (!file.hasFile) return;
@@ -147,7 +154,7 @@ export function ResourceDetail({ file, modules, deadlines, tz, focusModule, onCl
         </Field>
         <div className="grid grid-cols-2 gap-4">
           <Field label="Course" htmlFor="res-module">
-            <Select id="res-module" autoFocus={focusModule} value={moduleId} onChange={(e) => setModuleId(e.target.value)}>
+            <Select id="res-module" ref={moduleRef} value={moduleId} onChange={(e) => setModuleId(e.target.value)}>
               <option value="">No course</option>
               {modules.map((m) => (
                 <option key={m.id} value={m.id}>

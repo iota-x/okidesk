@@ -24,7 +24,7 @@ export async function seedSampleTerm(supabase: SupabaseClient, userId: string) {
       { user_id: userId, code: "DH201", name: "Design History", color: "rose", tutor: "Dr. Meera Iyer", tutor_email: "meera.iyer@example.edu", room: "B-204" },
       { user_id: userId, code: "UX210", name: "UX Studio", color: "teal", tutor: "Arjun Rao", tutor_email: "arjun.rao@example.edu", room: "Studio 3" },
       { user_id: userId, code: "RM220", name: "Research Methods", color: "indigo", tutor: "Prof. Kavya Sen", tutor_email: "kavya.sen@example.edu", room: "A-110" },
-    ])
+    ], { defaultToNull: false })
     .select("id,name");
   if (!mods) return;
   const [dh, ux, rm] = mods.map((m) => m.id);
@@ -35,7 +35,7 @@ export async function seedSampleTerm(supabase: SupabaseClient, userId: string) {
     { user_id: userId, module_id: rm, title: "Research Methods seminar", kind: "class", starts_at: at(mondayOffset + 3, 11), ends_at: at(mondayOffset + 3, 12), location: "A-110", repeat: "weekly" },
     { user_id: userId, module_id: rm, title: "Midterm exam", kind: "exam", starts_at: at(12, 10), ends_at: at(12, 12), location: "Exam Hall 2" },
     { user_id: userId, title: "Portfolio review day", kind: "event", starts_at: at(8, 15), ends_at: at(8, 17), location: "Atrium" },
-  ]);
+  ], { defaultToNull: false });
 
   const { data: dls } = await supabase
     .from("oki_deadlines")
@@ -44,7 +44,7 @@ export async function seedSampleTerm(supabase: SupabaseClient, userId: string) {
       { user_id: userId, module_id: ux, title: "Prototype review", due_at: at(4, 23), status: "todo", weight: "40%" },
       { user_id: userId, module_id: ux, title: "Usability test report", due_at: at(11, 17), status: "todo", weight: "20%" },
       { user_id: userId, module_id: rm, title: "Literature review", due_at: at(18, 23, 59), status: "todo", weight: "25%" },
-    ])
+    ], { defaultToNull: false })
     .select("id,title");
   if (!dls) return;
   const byTitle = Object.fromEntries(dls.map((d) => [d.title, d.id]));
@@ -58,15 +58,15 @@ export async function seedSampleTerm(supabase: SupabaseClient, userId: string) {
       user_id: userId, module_id: ux, deadline_id: byTitle["Prototype review"], title: "Prototype brief: Campus wayfinding",
       body: "Design and prototype a mobile flow that helps first-year students find rooms on campus.\n\nDeliverables:\n- Problem statement and 2 personas\n- Low-fi sketches of 3 alternatives\n- A clickable mid-fi prototype (Figma)\n- 5-minute walkthrough at the review\n\nBring the prototype link to the review session. Late work is capped at 40%.",
     },
-  ]);
+  ], { defaultToNull: false });
 
   await supabase.from("oki_files").insert([
     { user_id: userId, module_id: dh, kind: "link", name: "Bauhaus reading list", url: "https://en.wikipedia.org/wiki/Bauhaus", text_content: "Reading list for the Modernism unit: Bauhaus, Wassily chair, Marianne Brandt teapot." },
-    { user_id: userId, module_id: dh, deadline_id: byTitle["Essay draft"], kind: "note", name: "Essay outline", text_content: "Object: Marianne Brandt tea infuser (1924). Argument: form follows function vs. luxury object. Sources: Droste, Forty, Sparke.", is_draft: true },
+    { user_id: userId, module_id: dh, deadline_id: byTitle["Essay draft"], kind: "note", name: "Essay outline", text_content: "Object: Marianne Brandt tea infuser (1924). Argument: form follows function vs. luxury object. Sources: Droste, Forty, Sparke." },
     { user_id: userId, module_id: ux, kind: "link", name: "Wayfinding prototype (Figma)", url: "https://www.figma.com/" },
     { user_id: userId, module_id: ux, kind: "note", name: "Usability test script", text_content: "Tasks: find room B-204 from the main gate; find the library; find the nearest printer. Measure time and errors." },
     { user_id: userId, module_id: rm, kind: "note", name: "Lecture 5 notes: sampling", text_content: "Sampling: probability (random, stratified, cluster) vs non-probability (convenience, purposive, snowball). Sample size depends on confidence level and margin of error." },
-  ]);
+  ], { defaultToNull: false });
 
   await supabase.from("oki_journals").insert([
     {
@@ -83,7 +83,7 @@ export async function seedSampleTerm(supabase: SupabaseClient, userId: string) {
       content: [ { id: "b1", type: "text", text: "Thinking about the Brandt tea infuser: a luxury object made with industrial forms. Ask Dr. Iyer if that counts as everyday." } ],
       plain_text: "Thinking about the Brandt tea infuser: a luxury object made with industrial forms. Ask Dr. Iyer if that counts as everyday.",
     },
-  ]);
+  ], { defaultToNull: false });
 
   const { data: dest } = await supabase
     .from("oki_destinations")
@@ -92,5 +92,5 @@ export async function seedSampleTerm(supabase: SupabaseClient, userId: string) {
     .single();
   await supabase.from("oki_submissions").insert([
     { user_id: userId, deadline_id: byTitle["Essay draft"], destination_id: dest?.id ?? null, title: "Essay draft", status: "scheduled", scheduled_for: at(2, 20), remind_minutes: 30 },
-  ]);
+  ], { defaultToNull: false });
 }

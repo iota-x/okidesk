@@ -4,9 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { splitContent, withProposals } from "./proposals";
 import { isRateLimited, windowStart } from "./rate-limit";
 import type { RunResult, Turn } from "./run";
-import type { AiSettings, ChatMode, ChatThread, Message } from "@/lib/types";
-
-export const DEFAULT_AI: AiSettings = { tone: "friendly", length: "short", use_files: true, use_journals: false, companion: false };
+import type { ChatMode, ChatThread, Message } from "@/lib/types";
+import { normalizeSettings } from "./settings";
 
 export async function authed() {
   const supabase = await createClient();
@@ -16,7 +15,7 @@ export async function authed() {
 
 export async function loadProfile(supabase: SupabaseClient, userId: string) {
   const { data } = await supabase.from("oki_profiles").select("name, ai_settings").eq("id", userId).maybeSingle();
-  return { name: (data?.name as string) ?? "", settings: { ...DEFAULT_AI, ...((data?.ai_settings as Partial<AiSettings>) ?? {}) } as AiSettings };
+  return { name: (data?.name as string) ?? "", settings: normalizeSettings(data?.ai_settings) };
 }
 
 /** True when the student already sent the maximum number of messages in the window. */

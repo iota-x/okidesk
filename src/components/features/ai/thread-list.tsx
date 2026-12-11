@@ -14,7 +14,7 @@ export function ThreadList({ threads }: { threads: ThreadItem[] }) {
       <div className="px-12 pb-[10px] pt-4">
         <SectionLabel className="mb-0">Chats</SectionLabel>
       </div>
-      <ul className="min-h-0 flex-1 overflow-y-auto border-t border-divider">
+      <ul className="min-h-0 overflow-y-auto border-t border-divider">
         {threads.length === 0 ? (
           <li className="px-12 py-4 text-[12px] leading-[17px] text-muted">No chats yet. Ask something and it shows up here.</li>
         ) : (
@@ -35,7 +35,7 @@ export function ThreadList({ threads }: { threads: ThreadItem[] }) {
           })
         )}
       </ul>
-      <div className="py-4 pl-9">
+      <div className="shrink-0 py-4 pl-9">
         <ButtonLink href="/ai" variant="primary" icon={Plus} className="w-[164px]">
           New chat
         </ButtonLink>

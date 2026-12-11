@@ -15,6 +15,8 @@ const body = z.object({
   message: z.string().trim().min(1, "Type a message first.").max(4000, "That message is too long. Keep it under 4,000 characters."),
   mode: z.enum(["chat", "find", "doubts", "companion", "journal"]).default("chat"),
   context: z.record(z.string(), z.string()).nullish(),
+  /** earlier turns of a chat that is not being saved (the server has no thread to read them from) */
+  history: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(8000) })).max(20).optional(),
 });
 
 const json = (data: unknown, status = 200) => NextResponse.json(data, { status });
@@ -69,11 +71,11 @@ export async function POST(req: NextRequest) {
   }
   if (mode === "summarize") mode = "chat"; // follow-ups on a summary use the normal tools
 
-  if (mode === "companion" && !profile.settings.companion) return fail(403, "Companion mode is off. Turn it on in AI settings to start a daily check-in.", "companion_off");
 
   const askedAt = new Date();
-  const turns = [...(thread ? await loadTurns(supabase, thread.id) : []), { role: "user" as const, content: message }];
-  const common = { supabase, tz, settings: profile.settings, name: profile.name, signal: req.signal };
+  const prior = thread ? await loadTurns(supabase, thread.id) : (parsed.data.history ?? []);
+  const turns = [...prior, { role: "user" as const, content: message }];
+  const common = { supabase, tz, settings: profile.settings, userId: user.id, name: profile.name, signal: req.signal };
 
   let result: RunResult;
   try {
@@ -82,7 +84,7 @@ export async function POST(req: NextRequest) {
       if (!jid) return fail(400, "Open a journal entry first, then ask about it.", "bad_request");
       const { data: j } = await supabase.from("oki_journals").select("id,title,plain_text,updated_at,visibility,user_id").eq("id", jid).maybeSingle();
       if (!j) return fail(404, "That journal entry was not found, or it is not shared with you.", "not_found");
-      if (j.visibility === "private" && !profile.settings.use_journals) return fail(403, "This entry is private and the assistant cannot read private journals. Turn on \"Use my journals\" in AI settings if you want it to.", "journals_off");
+      if (j.user_id === user.id ? !profile.settings.use_private_journals : !profile.settings.use_shared_journals) return fail(403, j.user_id === user.id ? "The assistant cannot read your private journals. Turn on \"Private journals\" in AI settings if you want it to." : "The assistant cannot read journals shared with you. Turn on \"Shared journals\" in AI settings if you want it to.", "journals_off");
       result = await runJournal({ ...common, journal: j, turns });
     } else if (mode === "doubts") {
       if (!profile.settings.use_files) return fail(403, "The assistant is not allowed to read your files, so it cannot answer from your notes. Turn on \"Use my files\" in AI settings.", "files_off");
@@ -104,13 +106,23 @@ export async function POST(req: NextRequest) {
     return fail(503, AI_DOWN_MESSAGE, "ai_down");
   }
 
+  // History off: a new chat is answered but not stored. Buttons that write need a stored message, so none are offered.
+  if (!thread && !profile.settings.save_history) {
+    const at = askedAt.toISOString();
+    const messages: Message[] = [
+      { id: crypto.randomUUID(), thread_id: "", user_id: user.id, role: "user", content: message, sources: [], created_at: at },
+      { id: crypto.randomUUID(), thread_id: "", user_id: user.id, role: "assistant", content: result.text, sources: result.sources, created_at: new Date(askedAt.getTime() + 5).toISOString() },
+    ];
+    return json({ threadId: null, thread: null, saved: false, messages });
+  }
+
   try {
     if (!thread) {
       const title = mode === "companion" ? `Check-in, ${new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric" }).format(askedAt)}` : titleFrom(message);
       thread = await createThread(supabase, user.id, { title, mode, context: ctx });
     }
     const saved: Message[] = await saveExchange(supabase, user.id, thread.id, message, askedAt, result);
-    return json({ threadId: thread.id, thread: { id: thread.id, title: thread.title, mode: thread.mode }, messages: saved });
+    return json({ threadId: thread.id, thread: { id: thread.id, title: thread.title, mode: thread.mode }, messages: saved, saved: true });
   } catch (e) {
     console.error("[ai/chat] save failed:", (e as Error)?.message ?? e);
     return fail(500, "The answer was ready but could not be saved. Try sending it again.", "save_failed");

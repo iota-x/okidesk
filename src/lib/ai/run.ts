@@ -3,18 +3,19 @@ import { generateText, isStepCount, Output } from "ai";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dateLabel, isoToLocal, timeLabel } from "@/lib/format";
-import type { AiSettings, Brief, ChatMode, Deadline, Journal, Module, OkiFile } from "@/lib/types";
+import type { Brief, ChatMode, Deadline, Journal, Module, OkiFile } from "@/lib/types";
 import { withModelFallback } from "./model";
 import { systemPrompt } from "./prompt";
 import { sanitizeStepDate, todayKey } from "./dates";
 import { pickUsedSources, sourceHref, type RichSource } from "./sources";
 import { createTools } from "./tools";
+import type { AiPrefs } from "./settings";
 import type { Proposal } from "./proposals";
 
 export type Turn = { role: "user" | "assistant"; content: string };
 export type RunResult = { text: string; sources: RichSource[]; proposals: Proposal[] };
 
-type Base = { supabase: SupabaseClient; tz: string; settings: AiSettings; name: string; signal?: AbortSignal };
+type Base = { supabase: SupabaseClient; tz: string; settings: AiPrefs; userId: string; name: string; signal?: AbortSignal };
 
 const EMPTY_ANSWER = "I looked through your data but could not finish an answer. Try asking in a shorter, more specific way.";
 
@@ -23,7 +24,7 @@ export async function runWithTools(b: Base & { mode: ChatMode; turns: Turn[] }):
   const now = new Date();
   return withModelFallback(async (m) => {
     // Fresh tools per model attempt so a failed attempt leaves no stray sources.
-    const env = await createTools({ supabase: b.supabase, tz: b.tz, now, settings: b.settings });
+    const env = await createTools({ supabase: b.supabase, tz: b.tz, now, settings: b.settings, userId: b.userId });
     const r = await generateText({
       model: m,
       system: systemPrompt({ name: b.name, tz: b.tz, now, settings: b.settings, mode: b.mode, toolNames: Object.keys(env.tools) }),

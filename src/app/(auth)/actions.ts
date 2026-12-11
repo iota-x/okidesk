@@ -19,13 +19,14 @@ export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
   const password = String(form.get("password") ?? "");
   if (!name) return { error: "Enter your name so we know what to call you.", field: "name" };
   if (!EMAIL.test(email)) return { error: "That email doesn't look right. Check for typos, e.g. name@gmail.com.", field: "email" };
+  if (email.endsWith("@guest.okidesk.app")) return { error: "That address is reserved. Use your own email, e.g. name@gmail.com.", field: "email" };
   if (password.length < 8) return { error: "Use at least 8 characters for your password.", field: "password" };
   if (form.get("terms") !== "on") return { error: "Tick the box to agree to the Terms and Privacy Policy.", field: "terms" };
 
   // Created server-side and pre-confirmed: no confirmation email is sent
   // (the email quota is shared with another app on this Supabase project).
   const admin = createAdminClient();
-  const { error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name, app: "okidesk" } });
+  const { error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { oki_unverified: true }, user_metadata: { name, app: "okidesk" } });
   if (error) {
     if (/already|registered|exists/i.test(error.message)) return { error: "An account with this email already exists. Log in instead.", field: "email" };
     return { error: `We couldn't create your account: ${error.message}. Try again in a minute.` };
@@ -75,7 +76,7 @@ export async function continueAsGuest(): Promise<AuthState> {
   const email = `guest-${id}@guest.okidesk.app`;
   const password = crypto.randomUUID() + crypto.randomUUID();
   const admin = createAdminClient();
-  const { error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name: "Guest", app: "okidesk", guest: true } });
+  const { error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { oki_unverified: true }, user_metadata: { name: "Guest", app: "okidesk", guest: true } });
   if (error) return { error: "We couldn't start a guest session right now. Create an account instead." };
   const supabase = await createClient();
   const { data } = await supabase.auth.signInWithPassword({ email, password });

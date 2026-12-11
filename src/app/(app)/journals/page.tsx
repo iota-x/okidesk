@@ -3,6 +3,8 @@ import { getModules } from "@/lib/data";
 import { relative } from "@/lib/format";
 import { PageHeader } from "@/components/ui";
 import { JournalsList, type JournalItem } from "@/components/features/journals/journals-list";
+import { VerifyNotice } from "@/components/features/journals/verify-notice";
+import { isGuest } from "@/components/features/account/guest";
 
 export const metadata = { title: "Journals · Okidesk" };
 
@@ -40,6 +42,7 @@ export default async function JournalsPage() {
   return (
     <div className="max-w-[728px]">
       <PageHeader title="Journals" />
+      {user.app_metadata?.oki_unverified && !isGuest(user) ? <VerifyNotice email={myEmail} /> : null}
       <JournalsList
         items={items}
         modules={modules.map((m) => ({ id: m.id, name: m.name }))}

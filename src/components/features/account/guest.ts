@@ -1,3 +1,8 @@
-export function isGuest(user: { email?: string | null; user_metadata?: Record<string, unknown> }) {
-  return user.user_metadata?.guest === true || Boolean(user.email?.endsWith("@guest.okidesk.app"));
+/**
+ * Guest accounts are identified ONLY by their server-assigned email domain.
+ * user_metadata is writable by the user from the browser, so it must never
+ * gate the admin-powered guest upgrade.
+ */
+export function isGuest(user: { email?: string | null }) {
+  return Boolean(user.email?.toLowerCase().endsWith("@guest.okidesk.app"));
 }

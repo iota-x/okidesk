@@ -1,11 +1,12 @@
 // System prompts. Pure so they can be unit-tested.
-import type { AiSettings, ChatMode } from "@/lib/types";
+import type { ChatMode } from "@/lib/types";
+import type { AiPrefs } from "./settings";
 
 export type PromptInput = {
   name: string;
   tz: string;
   now: Date;
-  settings: AiSettings;
+  settings: Pick<AiPrefs, "tone" | "length">;
   mode: ChatMode;
   toolNames: string[];
 };
@@ -16,12 +17,12 @@ function todayLine(now: Date, tz: string) {
   return `Right now it is ${f.format(now)} (${tz}). Today's date is ${d}.`;
 }
 
-const TONE: Record<AiSettings["tone"], string> = {
+const TONE: Record<AiPrefs["tone"], string> = {
   friendly: "Warm and encouraging, but not gushing.",
   direct: "Direct and brisk. No filler.",
   coach: "Like a supportive coach: point out the next concrete step.",
 };
-const LENGTH: Record<AiSettings["length"], string> = {
+const LENGTH: Record<AiPrefs["length"], string> = {
   short: "Keep answers short: a few lines, or a short list.",
   detailed: "Give fuller answers with reasoning, but stay organised and skimmable.",
 };
@@ -49,8 +50,10 @@ export function systemPrompt(p: PromptInput): string {
     "5. Plain text only: short paragraphs, '-' bullets or numbered lists, **bold** sparingly. No emoji, no exclamation-mark hype, no tables.",
     `6. Tone: ${TONE[p.settings.tone] ?? TONE.friendly} ${LENGTH[p.settings.length] ?? LENGTH.short}`,
   ];
+  if (!p.toolNames.includes("list_deadlines")) lines.push("9. The student has switched off AI access to their calendar, so you cannot see their deadlines or events. If they ask about deadlines, due dates, classes, exams or their schedule, say plainly that you can't read their calendar and point them to AI settings (the Calendar toggle). Do not guess.");
+  if (!p.toolNames.includes("get_submissions")) lines.push("10. The student has switched off AI access to their submissions. If they ask about submissions, say you can't read them and point to AI settings.");
   if (!p.toolNames.includes("search_files")) lines.push("7. The student has switched off AI access to their files. If they ask about files, tell them they can turn it on in AI settings.");
-  if (!p.toolNames.includes("search_journals")) lines.push("8. The student has not allowed AI access to their journals. If they ask about journals, tell them they can turn it on in AI settings.");
+  if (!p.toolNames.includes("search_journals")) lines.push("8. The student has not allowed AI access to their journals. If they ask about journals, tell them they can turn it on in AI settings (Shared journals or Private journals).");
   const note = MODE_NOTES[p.mode];
   if (note) lines.push("", note);
   return lines.join("\n");

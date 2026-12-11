@@ -97,6 +97,7 @@ export async function upgradeGuest(_: FormState, form: FormData): Promise<FormSt
     email,
     password,
     email_confirm: true,
+    app_metadata: { oki_unverified: true },
     user_metadata: { guest: null },
   });
   if (error) {

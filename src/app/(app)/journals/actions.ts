@@ -193,3 +193,25 @@ export async function deleteComment(journalId: string, commentId: string): Promi
   if (error || !data?.length) return { error: "Couldn't delete the message. You can only delete your own." };
   return { ok: true };
 }
+
+/**
+ * Instant signup never proved the email belongs to this person, so journals
+ * shared to that address stay hidden until they open a link we email them.
+ * The link lands on /auth/callback, which clears the flag.
+ */
+export async function sendShareVerifyLink(): Promise<{ error: string } | { ok: string }> {
+  const { supabase, user } = await ctx();
+  if (!user?.email) return { error: NOT_SIGNED_IN };
+  const { headers } = await import("next/headers");
+  const h = await headers();
+  const origin = h.get("origin") ?? `https://${h.get("host")}`;
+  const { error } = await supabase.auth.signInWithOtp({
+    email: user.email,
+    options: { shouldCreateUser: false, emailRedirectTo: `${origin}/auth/callback?next=/journals` },
+  });
+  if (error) {
+    if (/rate|limit|too many|seconds/i.test(error.message)) return { error: "Too many emails were sent recently. Wait a few minutes and try again." };
+    return { error: `We couldn't send the link: ${error.message}. Try again in a minute.` };
+  }
+  return { ok: `We sent a link to ${user.email}. Open it on this device to see journals shared with you. Check spam too.` };
+}

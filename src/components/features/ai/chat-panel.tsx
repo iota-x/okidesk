@@ -9,6 +9,7 @@ import { MessageView, Typing } from "./message-view";
 import { ModeChips, type ChipKey } from "./mode-chips";
 import { AssistantNote, PanelFrame } from "./panel-frame";
 import { useChat, type ChatError } from "./use-chat";
+import { UnsavedNote, useSaveHistory } from "./history-context";
 
 const FIX: Record<string, string> = {
   ai_down: "Press Try again in a minute. Nothing you wrote was lost.",
@@ -54,11 +55,14 @@ export type ChatPanelProps = {
   /** replaces messages and composer, e.g. when companion mode is off */
   blocked?: ReactNode;
   aiReady?: boolean;
+  /** send this message once when the panel opens empty (companion check-in) */
+  autoStart?: string;
   /** changing this resets the conversation (doubts: module changed) */
   resetKey?: string;
 };
 
 export function ChatPanel(p: ChatPanelProps) {
+  const saveHistory = useSaveHistory();
   const router = useRouter();
   const chat = useChat({
     initialThreadId: p.threadId,
@@ -87,6 +91,14 @@ export function ChatPanel(p: ChatPanelProps) {
   }, [p.resetKey, reset]);
 
   const [draft, setDraft] = useState("");
+  const started = useRef(false);
+  useEffect(() => {
+    if (p.autoStart && !started.current && p.aiReady !== false && saveHistory && chat.messages.length === 0) {
+      started.current = true;
+      void chat.send(p.autoStart);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const send = async (t: string) => {
     setLastText(t);
     const ok = await chat.send(t);
@@ -132,6 +144,7 @@ export function ChatPanel(p: ChatPanelProps) {
           </div>
           {p.above ? <div className="px-5 pb-3">{p.above}</div> : null}
           <footer className="flex flex-col gap-3 px-5 pb-5">
+            {!saveHistory && chat.threadId === null ? <UnsavedNote /> : null}
             <ModeChips active={p.activeChip} />
             <Composer value={draft} onChange={setDraft} onSend={send} onStop={chat.stop} sending={chat.sending} placeholder={p.placeholder} />
           </footer>
