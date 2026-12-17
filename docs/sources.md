@@ -1,6 +1,6 @@
 # Okidesk source digest
 
-Sources: `/Users/ankit_pandey/Downloads/okidesk-sources/` (3 files). Factual extraction only; numbers as printed in the sources.
+Sources: the three source files Aaheli shared (pitch PDF, survey results PDF, iPhone home mock; not in the repo). Factual extraction only; numbers as printed in the sources.
 
 ## 1. Okidesk_Pitch.pdf (2 pages)
 

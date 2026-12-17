@@ -1,5 +1,7 @@
 # Okidesk
 
+> **Running it on your own computer?** Give your AI agent this repo link and tell it to follow [`AGENTS.md`](AGENTS.md). Or follow it yourself: about 15 minutes, all free.
+
 A study desk for students: courses, calendar, deadlines and briefs, journals you can share, submission reminders, resources and an AI assistant that only answers from what you saved.
 
 Built from Aaheli Banerjee's Figma prototype (file `PkhcygQxSHzdTVE3JgbXsD`, page "Screens"). The Figma file is the design system. Screen PNGs and an index are in `docs/figma/`.
@@ -14,10 +16,13 @@ Built from Aaheli Banerjee's Figma prototype (file `PkhcygQxSHzdTVE3JgbXsD`, pag
 ## Run it
 
 ```bash
-npm install
-cp .env.example .env.local   # then fill in the values
+npm ci
+cp .env.example .env.local   # add SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF (+ GEMINI_API_KEY)
+npm run setup                # keys, database, auth settings, test student
 npm run dev                  # http://localhost:3000
 ```
+
+Full walkthrough, including creating the free Supabase project: [`AGENTS.md`](AGENTS.md).
 
 `.env.local` needs:
 
@@ -28,7 +33,7 @@ npm run dev                  # http://localhost:3000
 | `GEMINI_API_KEY` | AI features. Without it the app works, and AI screens say the assistant is unavailable |
 | `E2E_EMAIL`, `E2E_PASSWORD` | Fake test student for Playwright |
 
-Database: run `supabase/migrations/*.sql` in order (SQL editor or Management API).
+`npm run setup` runs `supabase/migrations/*.sql` in order. They are safe to re-run.
 
 ## Checks
 

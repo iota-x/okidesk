@@ -1,3 +1,5 @@
+import os from "node:os";
+import path from "node:path";
 import { chromium } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 const BASE="http://localhost:3000", out=new URL("../docs/shots/submit/",import.meta.url).pathname;
@@ -6,7 +8,8 @@ const ctx=await b.newContext({viewport:{width:1440,height:900},storageState:new 
 const p=await ctx.newPage(); const errs=[];
 p.on("console",m=>{if(m.type()==="error")errs.push(m.text())}); p.on("pageerror",e=>errs.push(String(e)));
 const shot=n=>p.screenshot({path:out+n+".png"});
-writeFileSync("/private/tmp/claude-501/s/631211148167/scratchpad/proto.txt","prototype review test file\n");
+const PROTO = path.join(os.tmpdir(), "proto.txt");
+writeFileSync(PROTO,"prototype review test file\n");
 await p.goto(BASE+"/submit/new",{waitUntil:"networkidle"});
 const dl=await p.locator("#course option").allTextContents(); console.log("courses",dl);
 // find a course containing the Prototype review deadline
@@ -14,7 +17,7 @@ const courses=await p.locator("#course option").evaluateAll(o=>o.map(x=>x.value)
 let found=false;
 for(const c of courses){ await p.selectOption("#course",c); const opts=await p.locator("select").nth(1).locator("option").allTextContents(); const m=opts.find(t=>/Prototype review/i.test(t)); if(m){ await p.locator("select").nth(1).selectOption({label:m}); found=true; break; } }
 console.log("found",found);
-await p.setInputFiles('input[type=file]',"/private/tmp/claude-501/s/631211148167/scratchpad/proto.txt");
+await p.setInputFiles('input[type=file]',PROTO);
 await p.waitForSelector('ul[aria-label="Attached files"] li',{timeout:20000});
 await shot("e2e-10-new");
 await p.getByRole("button",{name:"Continue"}).click();

@@ -3,7 +3,7 @@
 You are building part of **Okidesk**, a desktop-first web app for university students: timetable, deadlines, briefs, files, journals, submissions and an AI assistant, all linked. The design is a Figma prototype; your job is to turn your screens into **working** screens backed by real stored data.
 
 ## Repo
-`/Users/ankit_pandey/Desktop/projects/okidesk` — Next.js 16.5 App Router, TypeScript, Tailwind v4, Supabase. **Read `docs/nextjs16-notes.md` first** (params are Promises, proxy.ts not middleware, etc.).
+The repo root — Next.js 16.5 App Router, TypeScript, Tailwind v4, Supabase. **Read `docs/nextjs16-notes.md` first** (params are Promises, proxy.ts not middleware, etc.).
 - A dev server is already running at http://localhost:3000 (do NOT start another, do NOT run `next build`, do NOT kill it).
 - Verify with: `npx tsc --noEmit` (whole project must stay clean) and `npx eslint <your folders>`.
 - Screenshot your screens logged in as the fake test student: `node scripts/shot.mjs /home /calendar` → `docs/shots/*.png` (1440x900). `DARK=1` for dark mode, `FULL=1` for full page. It prints console errors. Look at your screenshots with the Read tool and compare with the Figma PNG.
