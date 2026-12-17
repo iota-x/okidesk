@@ -1,6 +1,6 @@
 # Okidesk
 
-> **Running it on your own computer?** Give your AI agent this repo link and tell it to follow [`AGENTS.md`](AGENTS.md). Or follow it yourself: about 15 minutes, all free.
+> **Want to change something?** Give your AI agent this repo link and tell it to follow [`AGENTS.md`](AGENTS.md). It makes the change on a branch and gives you a preview link to try; nothing to install. Live app: https://okidesk.vercel.app
 
 A study desk for students: courses, calendar, deadlines and briefs, journals you can share, submission reminders, resources and an AI assistant that only answers from what you saved.
 

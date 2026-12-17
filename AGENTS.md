@@ -1,20 +1,59 @@
-# Setting up Okidesk locally: instructions for an AI agent
+# Okidesk: instructions for an AI agent
 
-You are helping a person (most likely Aaheli, who designed Okidesk) run this app on her own computer. She may not be a developer. Work through the steps below in order, do the technical parts yourself, and tell her in plain words what you need from her and why.
+You are helping a person (most likely Aaheli, who designed Okidesk) work on this app. She is a designer, not a developer. Do the technical parts yourself and talk to her in plain words: what you changed, where to look, and what you need from her.
 
-**What she ends up with:** Okidesk running at http://localhost:3000, on her own free Supabase project (database + login) and, optionally, her own free Gemini key for the AI features. Nothing is shared with the original developer's accounts. Nothing needs Vercel.
+The app is live at **https://okidesk.vercel.app**. There are two ways to work on it:
 
-**Time:** about 15 minutes, most of it waiting for Supabase to create the project.
+- **A. Make a change and see it on a preview link** (the normal way). Nothing to install on her computer, no database or keys to set up. Use this unless she asks for B.
+- **B. Run the whole app on her own computer** with her own free Supabase project. Only if she specifically wants that; it takes about 15 minutes and two accounts.
 
 ## Rules for you, the agent
 
-- **She types her own passwords and keys.** Never ask her to paste a password, token or API key into the chat. Ask her to paste them into the `.env.local` file in her editor. If she pastes one into the chat anyway, write it into `.env.local` yourself and never repeat it back.
-- **Never print secrets.** Don't `cat` `.env.local` or echo its values. To check a key is set, test whether it's non-empty.
-- **Ask before:** installing software system-wide, creating accounts, or anything that costs money. Everything here is free; no step needs a payment method.
-- **Never commit `.env.local`** (it's git-ignored; keep it that way). Don't push to the original repo. If she wants her own copy on GitHub, fork it.
-- **Don't edit app code to get setup working.** If a step fails, read the error message (they name the fix), follow it, and check the Troubleshooting section. If you're still stuck, tell her exactly what failed.
+- **Never push to `main`.** It is protected: every change goes on its own branch and into a pull request, and the repo owner approves it before it goes live. Don't try to merge your own pull request.
+- **Never ask for, print or commit secrets.** For A you don't need any. For B she types her own keys into `.env.local` (never into the chat); don't `cat` it or echo values; it's git-ignored, keep it that way.
+- **Previews use the live database.** Pull-request previews run against the same database as the live app. So: don't add or change files in `supabase/migrations/`, don't write code that deletes or bulk-edits data, don't touch `src/lib/supabase/admin.ts` or anything that uses the service-role key, and don't change auth or security rules. If her request needs any of that, explain it in plain words and leave it for the repo owner in the pull request description.
+- **Keep changes small and on-design.** One request, one branch, one pull request. The Figma screens the app follows are in `docs/figma/` (`INDEX.md` maps them); match their spacing, colours and type. Use the existing UI kit in `src/components/ui/` and tokens in `src/app/globals.css` rather than new one-off styles.
+- **Ask before** installing anything system-wide, creating accounts, or anything that costs money.
+- **Never say something is live when it isn't.** A preview link is not the live app; it goes live only after the owner approves and merges.
 
-## 1. Check the tools
+## A. Make a change and show it on a preview link
+
+1. **Get the code** (skip if your workspace already has it):
+   ```bash
+   git clone https://github.com/iota-x/okidesk.git && cd okidesk && npm ci
+   ```
+   Pushing needs her GitHub account (`Aaheli101`) to have accepted the collaborator invite at https://github.com/iota-x/okidesk/invitations. If a push is refused with "permission denied", ask her to accept it.
+2. **Start a branch** named after the change:
+   ```bash
+   git checkout main && git pull && git checkout -b aaheli/<short-name>
+   ```
+3. **Make the change.** Read the screen's code first (pages are in `src/app/`, features in `src/components/features/`). If she describes it loosely ("make the cards friendlier"), say back what you'll do in one or two lines before editing.
+4. **Check it** before pushing. Both must pass:
+   ```bash
+   npm run typecheck
+   npm test
+   ```
+   These need no keys. If you change something visible and have a browser, a screenshot of `npm run dev` helps, but without keys the dev server can't log in, so the preview link (next step) is the real check.
+5. **Commit, push and open a pull request:**
+   ```bash
+   git add -A && git commit -m "<what changed, in plain words>"
+   git push -u origin aaheli/<short-name>
+   gh pr create --fill        # or open the link git prints after the push
+   ```
+   In the description, say what changed, which screen, and anything the owner should look at.
+6. **Get the preview link.** Vercel builds the branch in about 2 minutes and posts a comment on the pull request with a **Preview** link (also under the pull request's checks). Give her that link. It's a full working copy: she can log in, use "Skip for now", and try the AI. If the build fails, open the Vercel details link from the checks, fix the error, and push again to the same branch; the preview updates.
+7. **More tweaks** to the same change: commit and push to the same branch. Same pull request, same preview link, updated.
+8. **Going live:** tell her the change goes live when the repo owner approves and merges the pull request. Then it appears at https://okidesk.vercel.app within a few minutes.
+
+If the preview link asks her to log in to Vercel, previews aren't public yet: tell her to ask the repo owner, and share the pull request link meanwhile.
+
+## B. Run the whole app on her own computer
+
+**What she ends up with:** Okidesk running at http://localhost:3000, on her own free Supabase project (database + login) and, optionally, her own free Gemini key for the AI features. Nothing is shared with the live app's accounts. Changes she wants to keep still go through a branch and pull request as in A.
+
+**Time:** about 15 minutes, most of it waiting for Supabase to create the project. If a step fails, read the error (they name the fix) and check the troubleshooting table; don't edit app code to get setup working.
+
+### B1. Check the tools
 
 Run `node -v` and `git --version`.
 
@@ -24,7 +63,7 @@ Run `node -v` and `git --version`.
   - Linux: her distro's package manager or https://nodejs.org
 - **Git**: if it's missing, install it the same way (`brew install git` / `winget install Git.Git`), or download the repo as a ZIP from GitHub (Code → Download ZIP) and unzip it.
 
-## 2. Get the code and install
+### B2. Get the code and install
 
 ```bash
 git clone https://github.com/iota-x/okidesk.git
@@ -34,7 +73,7 @@ npm ci
 
 `npm ci` takes a minute or two. Warnings are fine; errors are not.
 
-## 3. Supabase project (she does this in the browser, about 5 minutes)
+### B3. Supabase project (she does this in the browser, about 5 minutes)
 
 Tell her, step by step:
 
@@ -61,7 +100,7 @@ SUPABASE_ACCESS_TOKEN=sbp_...
 SUPABASE_PROJECT_REF=the-project-id
 ```
 
-## 4. Gemini key (optional, for the AI screens, 2 minutes)
+### B4. Gemini key (optional, for the AI screens, 2 minutes)
 
 The app works without it; the AI screens then say the assistant is unavailable. To turn AI on:
 
@@ -71,7 +110,7 @@ The app works without it; the AI screens then say the assistant is unavailable. 
 
 The free tier is enough. Google may use free-tier prompts to improve its models, so don't put anything sensitive in the AI chat.
 
-## 5. Run the setup script
+### B5. Run the setup script
 
 ```bash
 npm run setup
@@ -86,7 +125,7 @@ It:
 
 Every line should start with ✓. If it stops with ✗, the message says what to fix; fix it and run `npm run setup` again (it's safe to re-run).
 
-## 6. Start the app
+### B6. Start the app
 
 ```bash
 npm run dev
@@ -102,7 +141,7 @@ Open http://localhost:3000. Then check:
 
 Leave `npm run dev` running while she uses the app. Stop it with Ctrl+C. Next time, `cd okidesk` and `npm run dev` is all she needs.
 
-## 7. Optional: run the checks
+### B7. Optional: run the checks
 
 ```bash
 npm run typecheck
@@ -111,9 +150,9 @@ npx playwright install chromium            # one time, ~150 MB
 npm run test:e2e                           # needs npm run dev running in another terminal
 ```
 
-All should pass. The e2e tests log in as the fake test student created in step 5.
+All should pass. The e2e tests log in as the fake test student created in step B5.
 
-## Troubleshooting
+### Troubleshooting (local setup)
 
 | Problem | Fix |
 | --- | --- |
